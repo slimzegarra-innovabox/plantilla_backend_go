@@ -5,7 +5,7 @@ version: "2"
 
 run:
   timeout: 5m
-  go: "1.26"
+  go: "1.27"
   build-tags:
     - integration  # también se lintean las pruebas de integración y pgtest
 
@@ -26,7 +26,7 @@ linters:
     - rowserrcheck   # rows.Err() sin comprobar
 
     # ── Arquitectura ────────────────────────────────────────────────────────
-    - depguard       # D1/D2 en el editor; la regla completa la verifica test/architecture
+    - depguard       # D1/D2 y D11 en el editor; las reglas completas las verifica test/architecture
 
     # ── Estilo y legibilidad ────────────────────────────────────────────────
     - revive
@@ -48,10 +48,9 @@ linters:
           list-mode: strict
           files:
             - "**/internal/*/application/**/*.go"
-            - "!$test"
           allow:
             - $gostd
-            - github.com/google/uuid
+            - uuid # biblioteca estándar desde Go 1.27
             - myapp.v1.0.0/internal
           deny:
             - pkg: myapp.v1.0.0/internal/shared/infrastructure

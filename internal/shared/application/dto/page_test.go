@@ -4,9 +4,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-
 	"myapp.v1.0.0/internal/shared/application/dto"
+	"myapp.v1.0.0/internal/shared/application/testkit/assert"
 )
 
 func TestNewPageQueryNormalizes(t *testing.T) {

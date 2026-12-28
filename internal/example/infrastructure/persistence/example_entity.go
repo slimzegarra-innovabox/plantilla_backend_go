@@ -3,8 +3,7 @@ package persistence
 
 import (
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 // ExampleEntity mapea la tabla examples. El módulo example es su dueño de escritura.

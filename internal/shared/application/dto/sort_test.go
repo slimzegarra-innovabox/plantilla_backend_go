@@ -3,10 +3,9 @@ package dto_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
 	"myapp.v1.0.0/internal/shared/application/dto"
+	"myapp.v1.0.0/internal/shared/application/testkit/assert"
+	"myapp.v1.0.0/internal/shared/application/testkit/require"
 )
 
 func TestParseSort(t *testing.T) {

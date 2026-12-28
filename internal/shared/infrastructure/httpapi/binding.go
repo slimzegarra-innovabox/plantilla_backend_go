@@ -9,11 +9,11 @@ import (
 	"strings"
 	"sync"
 	"unicode/utf8"
+	"uuid"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
-	"github.com/google/uuid"
 
 	shareddto "myapp.v1.0.0/internal/shared/application/dto"
 	"myapp.v1.0.0/internal/shared/application/result"
@@ -102,10 +102,10 @@ func BindQuery(c *gin.Context, dst any) bool {
 // UUIDParam lee un path param que debe ser un uuid distinto de cero.
 func UUIDParam(c *gin.Context, name string) (uuid.UUID, bool) {
 	id, err := uuid.Parse(c.Param(name))
-	if err != nil || id == uuid.Nil {
+	if err != nil || id == uuid.Nil() {
 		writeNotification(c, http.StatusBadRequest, result.Error(result.Validation, codeInvalidParameter,
 			"El identificador no es un UUID válido.").WithField(name))
-		return uuid.Nil, false
+		return uuid.Nil(), false
 	}
 	return id, true
 }
@@ -252,7 +252,7 @@ func registerValidators() {
 		// uuid.UUID acepta el uuid cero al decodificar JSON; esta regla lo rechaza.
 		_ = v.RegisterValidation("nonzerouuid", func(fl validator.FieldLevel) bool {
 			id, ok := fl.Field().Interface().(uuid.UUID)
-			return ok && id != uuid.Nil
+			return ok && id != uuid.Nil()
 		})
 	})
 }

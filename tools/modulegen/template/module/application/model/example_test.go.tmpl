@@ -4,13 +4,12 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/google/uuid"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	"uuid"
 
 	"myapp.v1.0.0/internal/example/application/apperr"
 	"myapp.v1.0.0/internal/example/application/model"
+	"myapp.v1.0.0/internal/shared/application/testkit/assert"
+	"myapp.v1.0.0/internal/shared/application/testkit/require"
 )
 
 var now = time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)
@@ -24,7 +23,7 @@ func TestNewExample(t *testing.T) {
 	assert.Equal(t, "Demo", e.Name())
 	assert.Equal(t, 1, e.Version())
 	assert.Equal(t, by, e.CreatedBy())
-	assert.Equal(t, uuid.Version(7), e.UUID().Version())
+	assert.Equal(t, byte('7'), e.UUID().String()[14], "uuid versión 7")
 }
 
 func TestNameRules(t *testing.T) {

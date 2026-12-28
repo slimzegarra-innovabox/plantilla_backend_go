@@ -7,8 +7,7 @@ import (
 	"errors"
 	"sync"
 	"testing"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	"myapp.v1.0.0/internal/shared/infrastructure/idempotency"
 )

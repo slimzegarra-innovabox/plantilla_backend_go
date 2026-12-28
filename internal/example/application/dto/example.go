@@ -4,8 +4,7 @@ package dto
 
 import (
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	"myapp.v1.0.0/internal/example/application/model"
 	shareddto "myapp.v1.0.0/internal/shared/application/dto"

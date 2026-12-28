@@ -27,8 +27,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -310,7 +310,7 @@ func TestEventTravelsFromAPIToWorkerInOneTrace(t *testing.T) {
 	worker := start(t, "worker", baseEnv(append(redisEnv(), "WORKER_HEALTH_ADDR="+freeAddr(t))...))
 	tok := token(t, uuid.New())
 
-	id := createExample(t, base, tok, "Viajero "+uuid.NewString()[:8])
+	id := createExample(t, base, tok, "Viajero "+uuid.New().String()[:8])
 	const traceID = "4bf92f3577b34da6a3ce929d0e0e4736"
 	r := call(t, http.MethodPost, base+"/api/v1/examples/"+id+"/activate", tok, "", map[string]string{
 		"traceparent": "00-" + traceID + "-00f067aa0ba902b7-01",
@@ -349,7 +349,7 @@ func TestWithoutRedisEventsAreDiscardedAndTheOutboxStaysEmpty(t *testing.T) {
 	api, base := startAPI(t)
 	tok := token(t, uuid.New())
 
-	id := createExample(t, base, tok, "Sin Redis "+uuid.NewString()[:8])
+	id := createExample(t, base, tok, "Sin Redis "+uuid.New().String()[:8])
 	r := call(t, http.MethodPost, base+"/api/v1/examples/"+id+"/activate", tok, "", nil)
 	require.Equal(t, http.StatusOK, r.code, r.body)
 
@@ -364,7 +364,7 @@ func TestAnotherUserCannotModifyARecord(t *testing.T) {
 	needExampleModule(t)
 	pgtest.Truncate(t, "examples")
 	_, base := startAPI(t)
-	id := createExample(t, base, token(t, uuid.New()), "Ajeno "+uuid.NewString()[:8])
+	id := createExample(t, base, token(t, uuid.New()), "Ajeno "+uuid.New().String()[:8])
 
 	r := call(t, http.MethodDelete, base+"/api/v1/examples/"+id, token(t, uuid.New()), "", nil)
 
@@ -378,7 +378,7 @@ func TestConcurrentCreatesWithTheSameKeyCreateOneRow(t *testing.T) {
 	pgtest.Truncate(t, "examples", "idempotency_keys")
 	_, base := startAPI(t)
 	tok := token(t, uuid.New())
-	body := `{"name":"Simultaneo ` + uuid.NewString()[:8] + `"}`
+	body := `{"name":"Simultaneo ` + uuid.New().String()[:8] + `"}`
 
 	var (
 		wg       sync.WaitGroup

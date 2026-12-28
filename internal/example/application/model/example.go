@@ -2,10 +2,8 @@ package model
 
 import (
 	"errors"
-	"fmt"
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	"myapp.v1.0.0/internal/example/application/apperr"
 )
@@ -33,15 +31,11 @@ func NewExample(name ExampleName, createdBy uuid.UUID, now time.Time) (*Example,
 	if name == (ExampleName{}) {
 		return nil, errors.New("NewExample: el nombre no fue construido con NewExampleName")
 	}
-	if createdBy == uuid.Nil {
+	if createdBy == uuid.Nil() {
 		return nil, errors.New("NewExample: createdBy es obligatorio")
 	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return nil, fmt.Errorf("generar uuid de example: %w", err)
-	}
 	return &Example{
-		uuid:      id,
+		uuid:      uuid.NewV7(),
 		name:      name,
 		status:    ExampleStatusPending,
 		version:   1,

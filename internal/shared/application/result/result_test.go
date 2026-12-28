@@ -5,10 +5,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
 	"myapp.v1.0.0/internal/shared/application/result"
+	"myapp.v1.0.0/internal/shared/application/testkit/assert"
+	"myapp.v1.0.0/internal/shared/application/testkit/require"
 )
 
 var errSampleNotFound = result.NewFailure(result.NotFound, "SAMPLE_NOT_FOUND", "No existe.")

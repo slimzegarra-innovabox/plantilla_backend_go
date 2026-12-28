@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
@@ -31,7 +31,7 @@ func RequestID(base *slog.Logger) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := c.GetHeader(HeaderRequestID)
 		if !validRequestID.MatchString(id) {
-			id = uuid.NewString()
+			id = uuid.New().String()
 		}
 		ctx := logging.WithLogger(c.Request.Context(), base)
 		ctx = logging.WithRequestID(ctx, id)

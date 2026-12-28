@@ -11,9 +11,9 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 
 	"myapp.v1.0.0/internal/shared/application/result"
 	"myapp.v1.0.0/internal/shared/infrastructure/idempotency"

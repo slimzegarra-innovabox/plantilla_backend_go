@@ -7,8 +7,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 
 	"myapp.v1.0.0/internal/example/application/dto"
@@ -80,7 +80,7 @@ func handleStatusChanged(ctx context.Context, t *asynq.Task) error {
 	if err := sharedasynq.DecodePayload(t, &p); err != nil {
 		return err // payload inválido: no se reintenta
 	}
-	if p.ExampleUUID == uuid.Nil {
+	if p.ExampleUUID == uuid.Nil() {
 		return fmt.Errorf("evento sin example_uuid: %w", sharedasynq.SkipRetry)
 	}
 	logging.FromContext(ctx).InfoContext(ctx, "example cambió de estado",

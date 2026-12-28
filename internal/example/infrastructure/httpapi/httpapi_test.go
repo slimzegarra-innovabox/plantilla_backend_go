@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -146,7 +146,7 @@ func TestCreate(t *testing.T) {
 	s := newServer(t)
 
 	// created_by en el body se ignora: el autor sale del token.
-	r := s.do(t, http.MethodPost, "/api/v1/examples", s.writer, `{"name":"Demo","created_by":"`+uuid.NewString()+`"}`)
+	r := s.do(t, http.MethodPost, "/api/v1/examples", s.writer, `{"name":"Demo","created_by":"`+uuid.New().String()+`"}`)
 
 	require.Equal(t, http.StatusCreated, r.Code, r.Raw)
 	id := r.Data["uuid"].(string)
@@ -249,7 +249,7 @@ func TestGet(t *testing.T) {
 func TestGetFailures(t *testing.T) {
 	s := newServer(t)
 
-	r := s.do(t, http.MethodGet, "/api/v1/examples/"+uuid.NewString(), s.reader, "")
+	r := s.do(t, http.MethodGet, "/api/v1/examples/"+uuid.New().String(), s.reader, "")
 	require.Equal(t, http.StatusNotFound, r.Code)
 	assert.Equal(t, "EXAMPLE_NOT_FOUND", r.code(t))
 	assert.Equal(t, "NOT_FOUND", r.Notes[0].Category)
@@ -328,7 +328,7 @@ func TestUpdateFailures(t *testing.T) {
 		"falta versión":   {func(id string) string { return id }, `{"name":"Otro nombre"}`, 400, "REQUEST_FIELD_INVALID"},
 		"nombre inválido": {func(id string) string { return id }, `{"name":"a","version":1}`, 400, "EXAMPLE_NAME_TOO_SHORT"},
 		"nombre de otro":  {func(id string) string { return id }, `{"name":"segundo","version":1}`, 409, "EXAMPLE_NAME_TAKEN"},
-		"no existe":       {func(string) string { return uuid.NewString() }, `{"name":"Otro nombre","version":1}`, 404, "EXAMPLE_NOT_FOUND"},
+		"no existe":       {func(string) string { return uuid.New().String() }, `{"name":"Otro nombre","version":1}`, 404, "EXAMPLE_NOT_FOUND"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -483,7 +483,7 @@ func TestTechnicalErrorIs500WithoutDetails(t *testing.T) {
 
 	for _, req := range []struct{ method, path, body string }{
 		{http.MethodGet, "/api/v1/examples", ""},
-		{http.MethodGet, "/api/v1/examples/" + uuid.NewString(), ""},
+		{http.MethodGet, "/api/v1/examples/" + uuid.New().String(), ""},
 		{http.MethodPost, "/api/v1/examples", `{"name":"Demo"}`},
 	} {
 		r := s.do(t, req.method, req.path, s.writer, req.body)

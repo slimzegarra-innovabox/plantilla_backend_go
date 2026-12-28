@@ -13,9 +13,9 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -374,7 +374,7 @@ func TestUUIDParam(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, w.Code)
 	assert.Equal(t, "uuid", decode(t, w).Notifications[0].Field)
 
-	w = do(e, http.MethodGet, "/x/"+uuid.Nil.String(), "")
+	w = do(e, http.MethodGet, "/x/"+uuid.Nil().String(), "")
 	require.Equal(t, http.StatusBadRequest, w.Code)
 
 	id := uuid.New()

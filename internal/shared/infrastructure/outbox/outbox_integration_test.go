@@ -12,8 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+	"uuid"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
@@ -94,7 +94,7 @@ func write(ctx context.Context, t *testing.T, w *outbox.Writer, tm *persistence.
 	t.Helper()
 	require.NoError(t, tm.WithinTransaction(ctx, func(ctx context.Context) error {
 		for range n {
-			if _, err := w.Write(ctx, "example:status_changed", event{ExampleUUID: uuid.NewString()}); err != nil {
+			if _, err := w.Write(ctx, "example:status_changed", event{ExampleUUID: uuid.New().String()}); err != nil {
 				return err
 			}
 		}

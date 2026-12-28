@@ -1,6 +1,6 @@
 # ADR 0002 — Versión de Go soportada e imágenes de contenedor
 
-- **Estado:** aceptado
+- **Estado:** aceptado. El [ADR 0008](0008-application-sin-librerias-y-reglas-cerradas.md) sube la versión mínima a `go 1.27.0`
 - **Fecha:** 2026-11-05
 
 ## Contexto

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -145,7 +145,7 @@ func TestGetAndList(t *testing.T) {
 	require.Equal(t, http.StatusOK, w.Code)
 	assert.Equal(t, "Demo", data(t, w)["name"])
 
-	w = s.do(t, http.MethodGet, "/api/v1/examples/"+uuid.NewString(), reader, "")
+	w = s.do(t, http.MethodGet, "/api/v1/examples/"+uuid.New().String(), reader, "")
 	require.Equal(t, http.StatusNotFound, w.Code)
 	assert.Equal(t, "EXAMPLE_NOT_FOUND", code(t, w))
 

@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/google/uuid"
 
 	shareddto "myapp.v1.0.0/internal/shared/application/dto"
 	"myapp.v1.0.0/internal/shared/infrastructure/config"
@@ -67,11 +67,11 @@ func (v *JWTVerifier) Verify(token string) (shareddto.Principal, error) {
 	}
 
 	userUUID, err := uuid.Parse(claims.Subject)
-	if err != nil || userUUID == uuid.Nil {
+	if err != nil || userUUID == uuid.Nil() {
 		return shareddto.Principal{}, fmt.Errorf("%w: sub no es un uuid válido", ErrInvalidToken)
 	}
 
-	tenantUUID := uuid.Nil
+	tenantUUID := uuid.Nil()
 	if claims.TenantUUID != "" {
 		if tenantUUID, err = uuid.Parse(claims.TenantUUID); err != nil {
 			return shareddto.Principal{}, fmt.Errorf("%w: tenant_uuid no es un uuid válido", ErrInvalidToken)

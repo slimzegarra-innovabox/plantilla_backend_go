@@ -20,7 +20,7 @@ Plantilla para APIs REST en Go con **arquitectura hexagonal modular**. Trae un m
 
 | Área | Qué hay |
 |---|---|
-| **Arquitectura** | Módulos independientes con una capa `application` pura y una `infrastructure`. Las reglas de dependencia las verifica una prueba: si se rompen, el build falla ([ADR 0001](docs/adr/0001-estandar-hexagonal-modular.md)) |
+| **Arquitectura** | Módulos independientes con una capa `application` pura y una `infrastructure`. Las reglas de dependencia y de código las verifica una prueba: si se rompen, el build falla ([ADR 0001](docs/adr/0001-estandar-hexagonal-modular.md), [ADR 0008](docs/adr/0008-application-sin-librerias-y-reglas-cerradas.md)) |
 | **HTTP** | Gin, sobre de respuesta único, paginación, ordenamiento y búsqueda, contrato en [`docs/openapi.yaml`](docs/openapi.yaml) validado contra las rutas y las respuestas reales ([ADR 0004](docs/adr/0004-contrato-openapi-y-generador.md)) |
 | **Persistencia** | PostgreSQL con GORM y pgx, concurrencia optimista, transacciones por `context`, plazos de sesión, migraciones SQL versionadas |
 | **Seguridad** | Verificación de JWT, scopes por ruta, autorización por recurso, rate limit, cabeceras de seguridad, CORS explícito, secretos que no se imprimen |
@@ -29,13 +29,13 @@ Plantilla para APIs REST en Go con **arquitectura hexagonal modular**. Trae un m
 | **Opcionales** | S3, correo con Brevo, tareas con Asynq y Redis, consumidor de SQS: cada uno se activa con una variable ([ADR 0003](docs/adr/0003-integraciones-opcionales.md)) |
 | **Entrega** | Un `Dockerfile` con imágenes distroless, CI en GitHub Actions, despliegue a ECS que construye una vez y promueve la misma imagen |
 
-**Stack:** Go (mínimo `1.26.0`, toolchain `go1.27.3`, [ADR 0002](docs/adr/0002-versiones-soportadas-e-imagenes.md)), Gin, GORM, PostgreSQL, golang-migrate, `log/slog`, OpenTelemetry.
+**Stack:** Go (mínimo `1.27.0`, toolchain `go1.27.5`, [ADR 0002](docs/adr/0002-versiones-soportadas-e-imagenes.md)), Gin, GORM, PostgreSQL, golang-migrate, `log/slog`, OpenTelemetry.
 
 ## Requisitos
 
 - **Docker** con Compose v2: basta para desarrollar.
-- **Go 1.26 o superior**, para correr sin Docker o usar `make check`. Go descarga solo el toolchain `go1.27.3`.
-- **Para `make check`:** [golangci-lint v2](https://golangci-lint.run/welcome/install/) y `go install golang.org/x/vuln/cmd/govulncheck@latest`, compilados con Go 1.26 o superior.
+- **Go 1.27 o superior**, para correr sin Docker o usar `make check`. Go descarga solo el toolchain `go1.27.5`.
+- **Para `make check`:** [golangci-lint v2](https://golangci-lint.run/welcome/install/) y `go install golang.org/x/vuln/cmd/govulncheck@latest`, compilados con Go 1.27 o superior.
 
 ---
 
@@ -138,7 +138,7 @@ HTTP → handler (httpapi) → caso de uso (usecase) → model + puertos (port) 
 
 Las tres reglas que más conviene tener presentes:
 
-1. **`application` es pura:** solo biblioteca estándar y `uuid`. Ni Gin, ni GORM, ni SDK de nube.
+1. **`application` es Go puro:** exclusivamente biblioteca estándar, sin ninguna librería externa, tampoco en sus pruebas. Ni Gin, ni GORM, ni SDK de nube.
 2. **Ningún módulo de negocio importa a otro.** Todos pueden usar `shared`, y `shared` no conoce a ninguno.
 3. **Los fallos de negocio son datos (`result.Result`), los técnicos son `error`.** El código HTTP se decide en un solo lugar, según la categoría del fallo.
 
@@ -314,7 +314,7 @@ Las imágenes no tienen shell: para diagnosticar se usan los logs y `/health/*`.
 | `409 IDEMPOTENCY_IN_PROGRESS` | La petición original con esa clave sigue en curso: reintenta tras `Retry-After` |
 | `422 IDEMPOTENCY_KEY_REUSED` | Esa clave ya se usó con otro cuerpo: usa una nueva |
 | El proceso termina al arrancar y lista variables | La configuración no es válida. En QA y producción suele faltar `HTTP_TRUSTED_PROXIES` |
-| `make test` falla en `test/architecture` | Se rompió una regla de dependencia: mira [CLAUDE.md §4](CLAUDE.md#4-reglas-de-dependencia-verificadas-por-testarchitecture). Se corrige el import, no la prueba |
+| `make test` falla en `test/architecture` | Se rompió una regla de dependencia (D) o de código (S): mira [CLAUDE.md §4](CLAUDE.md#4-reglas-de-dependencia-verificadas-por-testarchitecture). Se corrige el código, no la prueba |
 | `make test` falla en `openapi_test` | Una ruta y `docs/openapi.yaml` no coinciden: se actualizan en el mismo cambio |
 | `no migration found for version N` al desplegar | La imagen es anterior a la última migración. Si es una vuelta atrás, usa la casilla `rollback` |
 | Mensajes acumulados en el outbox | El worker o Redis están caídos. Una caída no gasta intentos: al volver, sale todo ([`docs/outbox.md`](docs/outbox.md)) |

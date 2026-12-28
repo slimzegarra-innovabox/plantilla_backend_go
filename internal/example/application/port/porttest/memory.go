@@ -15,8 +15,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	"myapp.v1.0.0/internal/example/application/apperr"
 	"myapp.v1.0.0/internal/example/application/model"
@@ -53,7 +52,7 @@ func (r *InMemoryExampleRepository) Create(_ context.Context, e *model.Example) 
 	if r.Err != nil {
 		return nil, r.Err
 	}
-	if r.nameTaken(e.Name(), uuid.Nil) {
+	if r.nameTaken(e.Name(), uuid.Nil()) {
 		return nil, apperr.ErrExampleNameTaken
 	}
 	r.nextID++

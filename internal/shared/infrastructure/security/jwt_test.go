@@ -3,9 +3,9 @@ package security_test
 import (
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -37,7 +37,7 @@ func validClaims(sub uuid.UUID) security.Claims {
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(now.Add(time.Hour)),
 		},
-		TenantUUID: uuid.NewString(),
+		TenantUUID: uuid.New().String(),
 		Scope:      "example:read example:write",
 	}
 }
@@ -51,7 +51,7 @@ func TestVerifyValidToken(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, sub, p.UserUUID)
-	assert.Equal(t, uuid.Nil, p.TenantUUID)
+	assert.Equal(t, uuid.Nil(), p.TenantUUID)
 	assert.Equal(t, []string{"example:read"}, p.Scopes)
 }
 
@@ -99,7 +99,7 @@ func TestVerifyRejectsInvalidTokens(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			p, err := v.Verify(token)
 			require.ErrorIs(t, err, security.ErrInvalidToken)
-			assert.Equal(t, uuid.Nil, p.UserUUID, "nunca devuelve un Principal parcial")
+			assert.Equal(t, uuid.Nil(), p.UserUUID, "nunca devuelve un Principal parcial")
 		})
 	}
 }

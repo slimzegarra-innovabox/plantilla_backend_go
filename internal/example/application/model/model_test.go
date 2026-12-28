@@ -4,13 +4,12 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/google/uuid"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	"uuid"
 
 	"myapp.v1.0.0/internal/example/application/apperr"
 	"myapp.v1.0.0/internal/example/application/model"
+	"myapp.v1.0.0/internal/shared/application/testkit/assert"
+	"myapp.v1.0.0/internal/shared/application/testkit/require"
 )
 
 var now = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -103,13 +102,13 @@ func TestNewExampleStartsPending(t *testing.T) {
 	assert.Equal(t, now, e.CreatedAt())
 	assert.Equal(t, now, e.UpdatedAt())
 	assert.Zero(t, e.ID(), "el id interno lo asigna la persistencia")
-	assert.Equal(t, uuid.Version(7), e.UUID().Version())
+	assert.Equal(t, byte('7'), e.UUID().String()[14], "uuid versión 7")
 }
 
 func TestNewExampleRejectsProgrammingErrors(t *testing.T) {
 	name, _ := model.NewExampleName("Demo")
 
-	_, err := model.NewExample(name, uuid.Nil, now)
+	_, err := model.NewExample(name, uuid.Nil(), now)
 	assert.Error(t, err)
 
 	_, err = model.NewExample(model.ExampleName{}, uuid.New(), now)

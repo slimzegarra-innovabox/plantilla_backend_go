@@ -2,7 +2,7 @@
 // nada de negocio: paginación e identidad autenticada.
 package dto
 
-import "github.com/google/uuid"
+import "uuid"
 
 const (
 	// DefaultPageSize es el tamaño de página cuando el cliente no envía size.
@@ -103,7 +103,7 @@ func MapPage[T, U any](p PageResult[T], fn func(T) U) PageResult[U] {
 // Proviene del token verificado, nunca del cuerpo del request.
 type Principal struct {
 	UserUUID uuid.UUID
-	// TenantUUID es opcional (uuid.Nil si el sistema no es multiempresa).
+	// TenantUUID es opcional (uuid.Nil() si el sistema no es multiempresa).
 	TenantUUID uuid.UUID
 	Scopes     []string
 }

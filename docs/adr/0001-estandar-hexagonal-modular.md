@@ -49,7 +49,7 @@ En paralelo, el equipo ya trabaja con un estándar probado en producción para e
 | # | Java | Go | Por qué |
 |---|---|---|---|
 | X1 | `!isSuccess()` → siempre 400 | HTTP según la **categoría** (400/401/403/404/409/422) | Con un 400 único, un «no encontrado» se ve como error del cliente, y caché, reintentos y monitoreo no pueden distinguirlo. La decisión sigue siendo exclusiva de infraestructura, así que el principio se mantiene |
-| X2 | `application` = solo el JDK | Biblioteca estándar + `github.com/google/uuid` | Un UUID es un tipo de valor, no una tecnología que cambie sin que cambie el negocio. Como `string`, cada capa tendría que revalidarlo |
+| X2 (retirada por el [ADR 0008](0008-application-sin-librerias-y-reglas-cerradas.md)) | `application` = solo el JDK | Biblioteca estándar + `github.com/google/uuid` | Un UUID es un tipo de valor, no una tecnología que cambie sin que cambie el negocio. Como `string`, cada capa tendría que revalidarlo |
 | X3 | Aislamiento por convención (sin ArchUnit) | Prueba de arquitectura (`test/architecture`) + `depguard` | En Java, ArchUnit añade peso al build. En Go es una prueba de unas 40 líneas con `go list`, dentro de `go test`. El propio documento Java la recomienda «si el equipo crece»; en una plantilla no cuesta nada |
 | X4 | `uuid` + `timestamp` por notificación | `request_id` por respuesta | Un único id por petición correlaciona cabecera, respuesta y logs. Un id por notificación no aporta más al soporte |
 

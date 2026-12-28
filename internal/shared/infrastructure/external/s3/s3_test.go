@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"uuid"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel"
@@ -51,7 +51,7 @@ func TestNewKey(t *testing.T) {
 		"prefijo absoluto":      {"/examples", "", []uuid.UUID{id}},
 		"prefijo en mayúsculas": {"Examples", "", []uuid.UUID{id}},
 		"sin uuid":              {"examples", "", nil},
-		"uuid vacío":            {"examples", "", []uuid.UUID{uuid.Nil}},
+		"uuid vacío":            {"examples", "", []uuid.UUID{uuid.Nil()}},
 		"extensión con punto":   {"examples", ".png", []uuid.UUID{id}},
 		"extensión con barra":   {"examples", "a/b", []uuid.UUID{id}},
 	}

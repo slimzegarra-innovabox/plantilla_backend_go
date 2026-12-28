@@ -22,11 +22,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
-	"github.com/google/uuid"
 
 	"myapp.v1.0.0/internal/shared/infrastructure/config"
 	"myapp.v1.0.0/internal/shared/infrastructure/external/awsconfig"
@@ -63,7 +63,7 @@ func NewKey(prefix, ext string, ids ...uuid.UUID) (string, error) {
 	parts := make([]string, 0, len(ids)+1)
 	parts = append(parts, prefix)
 	for _, id := range ids {
-		if id == uuid.Nil {
+		if id == uuid.Nil() {
 			return "", fmt.Errorf("%w: uuid vacío en la clave", ErrInvalidRequest)
 		}
 		parts = append(parts, id.String())

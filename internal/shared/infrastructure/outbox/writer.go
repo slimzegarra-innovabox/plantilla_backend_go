@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"uuid"
 
-	"github.com/google/uuid"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/propagation"
 	"gorm.io/gorm"
@@ -35,30 +35,27 @@ func NewWriter(db *gorm.DB, clock sharedport.Clock) *Writer {
 // un struct de infraestructura con tags json: es el contrato con el consumidor.
 func (w *Writer) Write(ctx context.Context, topic string, payload any) (uuid.UUID, error) {
 	if !sharedpersistence.InTransaction(ctx) {
-		return uuid.Nil, ErrNoTransaction
+		return uuid.Nil(), ErrNoTransaction
 	}
 	if topic == "" {
-		return uuid.Nil, errors.New("outbox: el topic es obligatorio")
+		return uuid.Nil(), errors.New("outbox: el topic es obligatorio")
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("outbox: serializar %s: %w", topic, err)
+		return uuid.Nil(), fmt.Errorf("outbox: serializar %s: %w", topic, err)
 	}
 	headers := map[string]string{}
 	otel.GetTextMapPropagator().Inject(ctx, propagation.MapCarrier(headers))
 	rawHeaders, err := json.Marshal(headers)
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("outbox: serializar cabeceras: %w", err)
+		return uuid.Nil(), fmt.Errorf("outbox: serializar cabeceras: %w", err)
 	}
 
-	id, err := uuid.NewV7()
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("outbox: generar id: %w", err)
-	}
+	id := uuid.NewV7()
 	now := w.clock.Now()
 	row := entity{UUID: id, Topic: topic, Payload: raw, Headers: rawHeaders, CreatedAt: now, AvailableAt: now}
 	if err := sharedpersistence.DB(ctx, w.db).Create(&row).Error; err != nil {
-		return uuid.Nil, fmt.Errorf("outbox: guardar %s: %w", topic, err)
+		return uuid.Nil(), fmt.Errorf("outbox: guardar %s: %w", topic, err)
 	}
 	return id, nil
 }

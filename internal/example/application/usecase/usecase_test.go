@@ -6,10 +6,7 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/google/uuid"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	"uuid"
 
 	"myapp.v1.0.0/internal/example/application/apperr"
 	"myapp.v1.0.0/internal/example/application/dto"
@@ -19,6 +16,8 @@ import (
 	shareddto "myapp.v1.0.0/internal/shared/application/dto"
 	sharedporttest "myapp.v1.0.0/internal/shared/application/port/porttest"
 	"myapp.v1.0.0/internal/shared/application/result"
+	"myapp.v1.0.0/internal/shared/application/testkit/assert"
+	"myapp.v1.0.0/internal/shared/application/testkit/require"
 )
 
 var (

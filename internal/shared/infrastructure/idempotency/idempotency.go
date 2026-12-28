@@ -5,8 +5,7 @@ package idempotency
 import (
 	"context"
 	"errors"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 // ErrReservationLost indica que la reserva ya no es de quien la pidió: venció y otra

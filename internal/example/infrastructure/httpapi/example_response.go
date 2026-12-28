@@ -2,8 +2,7 @@ package httpapi
 
 import (
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 
 	"myapp.v1.0.0/internal/example/application/dto"
 )

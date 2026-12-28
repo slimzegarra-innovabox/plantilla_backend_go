@@ -19,8 +19,7 @@ package outbox
 import (
 	"encoding/json"
 	"time"
-
-	"github.com/google/uuid"
+	"uuid"
 )
 
 // Message es un mensaje listo para publicar.

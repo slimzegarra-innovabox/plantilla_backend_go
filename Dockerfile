@@ -16,7 +16,7 @@
 #   - Binarios estáticos (CGO_ENABLED=0): ningún binario necesita libc.
 #   - Nada de secretos en la imagen: .dockerignore excluye .env*.
 
-ARG GO_IMAGE=golang:1.27.3-alpine3.24@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb
+ARG GO_IMAGE=golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868
 ARG RUNTIME_IMAGE=gcr.io/distroless/static-debian13:nonroot@sha256:25ac8f0c3b2334a9eb05452266bd4697864a8c8ef0ef71e5e6480d7f92868329
 
 # ========= Dependencias (capa cacheable) =========

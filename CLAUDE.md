@@ -2,18 +2,37 @@
 
 Referencia oficial para todo desarrollo en este proyecto y en los proyectos creados a partir de él. Va dirigida tanto al equipo como a la IA: **ante cualquier duda, la regla explícita de este documento prevalece sobre las «buenas prácticas generales»** vistas en otros contextos.
 
-El razonamiento detrás de cada decisión está en `docs/adr/` (0001: estándar hexagonal; 0002: versión de Go e imágenes; 0003: integraciones opcionales; 0004: contrato OpenAPI y generador de módulos; 0005: observabilidad; 0006: outbox transaccional; 0007: idempotencia en POST).
+El razonamiento detrás de cada decisión está en `docs/adr/` (0001: estándar hexagonal; 0002: versión de Go e imágenes; 0003: integraciones opcionales; 0004: contrato OpenAPI y generador de módulos; 0005: observabilidad; 0006: outbox transaccional; 0007: idempotencia en POST; 0008: `application` sin librerías externas y reglas cerradas).
 
 Las mejoras pendientes están en `docs/roadmap.md`. Una mejora que se completa se marca allí **en el mismo commit** que la implementa.
+
+---
+
+## 0. Flujo obligatorio para la IA
+
+1. Leer §1 y §4 completas, y la sección de la capa que se va a tocar (§6 o §7).
+2. Abrir el archivo equivalente de `internal/example` y copiar su patrón. No se inventan patrones nuevos.
+3. Un módulo nuevo se crea **siempre** con `make module` (§16), nunca a mano.
+4. Repasar la checklist (§18).
+5. Ejecutar `make check`. El trabajo no está terminado si falla algo.
+
+**Prohibido, sin excepciones:**
+
+- Agregar una librería externa a `application`, también en sus pruebas.
+- Crear una carpeta, una capa o un sufijo que no esté en este documento.
+- Debilitar una regla para que el código pase: editar `test/architecture` o `.golangci.yml`, agregar un `//nolint`, borrar u omitir una prueba. **Se corrige el código, no la regla.**
+- Agregar una dependencia a `go.mod` sin que el usuario la haya aprobado.
+
+Si una tarea parece imposible sin romper una regla, la IA **se detiene y lo explica** al usuario. No busca una vuelta.
 
 ---
 
 ## 1. Reglas no negociables (resumen)
 
 1. **Arquitectura hexagonal simplificada (Ports & Adapters)** en **módulos de negocio independientes**. Cada módulo tiene dos capas: `application` e `infrastructure`.
-2. **`application` es pura:** solo la biblioteca estándar de Go, `github.com/google/uuid` y otros paquetes `application` permitidos (§4). Ni gin, ni gorm, ni jwt, ni AWS, ni tags `json`/`gorm`/`binding`.
+2. **`application` es Go puro, cero excepciones:** todas sus subcarpetas usan **exclusivamente** la biblioteca estándar de Go, y de ella solo la lista cerrada de §4.2. **Ninguna librería externa**, tampoco en sus `_test.go`. Los uuid son del paquete estándar `uuid`. Ni I/O, ni red, ni SQL, ni logs, ni JSON, ni tags.
 3. **Ningún módulo de negocio importa a otro.** Todos pueden importar `shared`; `shared` no importa ningún módulo.
-4. **Las reglas 2 y 3 las verifica una prueba** (`test/architecture`) y `depguard`. Si fallan, el build falla.
+4. **Las reglas de §4 las verifica una prueba** (`test/architecture`). Son listas cerradas: lo que no está permitido de forma explícita está prohibido, y el build falla.
 5. **Un caso de uso = una acción de negocio = un struct con un único método `Execute`.** No hay capa Provider, ni Service intermedio, ni interfaces por caso de uso.
 6. **Los fallos de negocio son datos** (`result.Result[T]` con notificaciones). **Los fallos técnicos son `error`** y los convierte en 500 un único manejador del borde HTTP. Ningún caso de uso convierte un error técnico desconocido en un fallo de negocio.
 7. **El código HTTP se decide solo en infraestructura**, a partir de la **categoría** de la notificación (§8.3).
@@ -28,7 +47,7 @@ Las mejoras pendientes están en `docs/roadmap.md`. Una mejora que se completa s
 
 | Elemento | Valor |
 |---|---|
-| Lenguaje | Go: mínimo `1.26.0`, toolchain `go1.27.3`. Solo versiones con soporte de seguridad (ADR 0002) |
+| Lenguaje | Go: mínimo `1.27.0` (por el paquete estándar `uuid`, ADR 0008), toolchain `go1.27.5`. Solo versiones con soporte de seguridad (ADR 0002) |
 | Module path | `myapp.v1.0.0` (se renombra al crear el proyecto) |
 | HTTP | Gin (solo en `infrastructure`) |
 | Persistencia | GORM + PostgreSQL (driver pgx) (solo en `infrastructure`) |
@@ -36,7 +55,7 @@ Las mejoras pendientes están en `docs/roadmap.md`. Una mejora que se completa s
 | Auth | JWT (`golang-jwt/jwt/v5`), solo verificación |
 | Logging | `log/slog` (JSON; texto en `develop`), con `trace_id`/`span_id` |
 | Observabilidad | OpenTelemetry (trazas y métricas) por OTLP → ADOT Collector → X-Ray / CloudWatch (ADR 0005) |
-| Pruebas | `testing` + `testify` (`assert`/`require`); dobles escritos a mano; PostgreSQL real para integración (`pgtest`) |
+| Pruebas | `testing` + `testify` en infraestructura; en `application`, `shared/application/testkit` (solo biblioteca estándar); dobles escritos a mano; PostgreSQL real para integración (`pgtest`) |
 | Contrato HTTP | `docs/openapi.yaml` (OpenAPI 3.0, escrito a mano, verificado contra las rutas reales) |
 | Calidad | `make check`: gofmt, `go vet`, golangci-lint v2, pruebas, `govulncheck` |
 | Opcionales | S3, correo (Brevo), Asynq + Redis, consumidor SQS (ADR 0003) |
@@ -57,6 +76,7 @@ internal/
       result/              → Result[T], Notification, Failure, Category, Severity
       port/                → puertos comunes: TransactionManager, Clock
       dto/                 → PageQuery, PageResult[T], Principal
+      testkit/             → assert/ y require/ para las pruebas de application, sin librerías externas
       → NO tiene usecase: shared no ejecuta acciones de negocio propias
     infrastructure/
       config/              → configuración tipada y validada al arrancar
@@ -93,7 +113,7 @@ internal/
                              por el outbox y handlers que los procesan en cmd/worker
       file/                → lectores y escritores de archivos (csv/, txt/, json/…)
 scripts/db/migrations/     → migraciones SQL
-test/architecture/         → prueba de reglas de dependencia
+test/architecture/         → prueba de las reglas estrictas D (dependencias) y S (código)
 test/migrations/           → reversibilidad de las migraciones
 test/e2e/                  → binarios reales de la API y el worker contra PostgreSQL y Redis
 test/load/                 → prueba de carga con k6 (make load)
@@ -105,7 +125,7 @@ deploy/otel/               → configuración del ADOT Collector (CloudWatch)
 docs/adr/                  → decisiones de arquitectura
 ```
 
-**Carpetas siempre en singular**, en minúsculas y sin separadores. Una carpeta es un paquete Go y lleva el mismo nombre. Se crea una carpeta solo cuando hay algo que poner en ella: `external/`, `file/` y `apperr/` son opcionales.
+**Carpetas siempre en singular**, en minúsculas y sin separadores. Una carpeta es un paquete Go y lleva el mismo nombre. Se crea una carpeta solo cuando hay algo que poner en ella: `external/`, `file/` y `apperr/` son opcionales. **La lista de carpetas es cerrada** (regla D9): no existen `service/`, `util/`, `helper/`, `common/` ni `domain/`.
 
 **Subdivisión:** `port/`, `usecase/` y `persistence/` son planas. Si una supera ~15-20 archivos, se subdivide **por concepto** (`persistence/order/`, `persistence/invoice/`, con su Entity, mapper y adapter juntos), **nunca por tipo técnico** (`entity/`, `mapper/`, `adapter/`).
 
@@ -113,21 +133,66 @@ docs/adr/                  → decisiones de arquitectura
 
 ## 4. Reglas de dependencia (verificadas por `test/architecture`)
 
-| # | Paquete | Puede importar | No puede importar |
-|---|---|---|---|
-| D1 | `internal/<m>/application/**` | biblioteca estándar, `github.com/google/uuid`, `internal/<m>/application/**`, `internal/shared/application/**` | cualquier otra cosa |
-| D2 | `internal/shared/application/**` | biblioteca estándar, `github.com/google/uuid`, `internal/shared/application/**` | cualquier otra cosa |
-| D3 | `internal/<m>/**` | `internal/<m>/**`, `internal/shared/**` | `internal/<n>/**` de otro módulo de negocio |
-| D4 | `internal/shared/**` | `internal/shared/**` | cualquier módulo de negocio |
-| D5 | `internal/<m>/infrastructure/httpapi` | `application/usecase`, `application/dto`, `shared/infrastructure/httpapi` | `infrastructure/persistence`, `infrastructure/external`, `application/port` |
-| D6 | `internal/<m>/infrastructure/persistence` | `application/model`, `application/port`, `application/dto`, `application/apperr`, `shared/infrastructure/persistence` | `infrastructure/httpapi` |
-| D7 | `cmd/**`, `internal/<m>` (raíz, `module.go`) | todo lo necesario para componer | — |
+Las listas son **cerradas**: lo que no aparece como permitido está prohibido y hace fallar `make test`.
 
-**Regla mental de D1/D2:** si una tecnología puede cambiar sin que cambie el negocio (framework, ORM, librería de tokens, SDK de nube), no pertenece a `application`. `uuid` se permite porque es un **tipo de valor** sin comportamiento técnico; llevarlo como `string` solo movería la validación a cada capa.
+### 4.1 Reglas D: qué puede importar cada carpeta
+
+| # | Carpeta | Del mismo módulo | De `shared` | Librerías externas |
+|---|---|---|---|---|
+| D1 | `application/apperr` | — | `result` | **ninguna** |
+| D1 | `application/model` | `apperr` | `result` | **ninguna** |
+| D1 | `application/dto` | `model` | `dto` | **ninguna** |
+| D1 | `application/port` | `model`, `dto` | `dto` | **ninguna** |
+| D1 | `application/mapper` | `model`, `dto` | `dto` | **ninguna** |
+| D1 | `application/usecase` | `apperr`, `model`, `dto`, `mapper`, `port` | `dto`, `port`, `result` | **ninguna** |
+| D2 | `shared/application/**` | — | `shared/application/**` | **ninguna** |
+| D5 | `infrastructure/httpapi` | `usecase`, `dto` | `dto`, `infrastructure/httpapi` | `gin` |
+| D6 | `infrastructure/persistence` | `model`, `port`, `dto`, `apperr` | `dto`, `infrastructure/persistence` | `gorm`, `gorm/clause` |
+| D8 | `infrastructure/messaging` | `usecase`, `port`, `dto` | `dto`, `outbox`, `logging`, `external/asynq`, `external/sqs` | `asynq` |
+| D8 | `infrastructure/external` | `model`, `port`, `dto`, `apperr` | `dto`, `infrastructure/external/**` | cualquiera menos gin, gorm y pgx |
+| D8 | `infrastructure/file` | `model`, `port`, `dto`, `apperr` | `dto` | cualquiera menos gin, gorm y pgx |
+
+| # | Regla general |
+|---|---|
+| D3 | Un módulo de negocio nunca importa a otro |
+| D4 | `shared` nunca importa un módulo de negocio |
+| D7 | `cmd/**` y `module.go` componen: pueden importar lo necesario (`module.go`, sin romper D3) |
+| D9 | Solo existen las carpetas de §3 |
+| D10 | El código de producción no importa paquetes de prueba (`porttest`, `testkit`, `pgtest`, `openapitest`, `idempotencytest`) |
+| D11 | Los `_test.go` de `application` tampoco usan librerías externas ni infraestructura. En ellos vale toda la biblioteca estándar |
+
+`httpapi` y `messaging` no importan `database/sql`; `persistence` no importa `net/http`.
+
+### 4.2 Biblioteca estándar permitida en `application`
+
+`bytes`, `cmp`, `context`, `errors`, `fmt`, `iter`, `maps`, `math`, `regexp`, `slices`, `sort`, `strconv`, `strings`, `time`, `unicode`, `unicode/utf8`, `uuid`.
+
+**Todo lo demás está prohibido**, aunque sea estándar: `net/http`, `database/sql`, `encoding/json`, `os`, `io`, `log`, `log/slog`, `sync`, `crypto/*`, `reflect`… Si el negocio lo necesita, es un puerto (§6.3). Los paquetes de prueba (`porttest`, `testkit`) pueden usar cualquier paquete estándar.
+
+### 4.3 Reglas S: cómo se escribe el código
+
+| # | Dónde | Regla |
+|---|---|---|
+| S1 | `application` | No se usa el reloj (`time.Now`, `Since`, `Sleep`…): el tiempo llega por `Clock` |
+| S2 | `application` | Sin `panic`, sin goroutines y sin `init` |
+| S3 | `application` | Sin tags en los structs |
+| S4 | `model` | Campos privados y sin tipos embebidos |
+| S5 | `usecase` | Un struct `XxxUseCase` por archivo, con `Execute` como único método público y su firma fija. No se exporta nada más que su constructor |
+| S6 | `usecase` | Dentro de `if err != nil` nunca se usa `result.Fail`: se usa `result.FromError` |
+| S7 | `persistence` | El campo `*gorm.DB` solo se usa como argumento de `sharedpersistence.DB(ctx, a.db)`. Prohibidas las condiciones con mapa (`Where(map[string]any{…})`) y los parámetros pegados a un paréntesis (`IN (?)`, `VALUES (?, …)`): GORM expande ahí un `uuid.UUID` en 16 parámetros y la consulta falla. Se usa `IN ?` y los métodos de GORM. En el SQL a mano de `shared` o de una prueba, el uuid se pasa con `.String()` |
+| S8 | todo | `AutoMigrate` prohibido. El sufijo `Entity` solo existe en `persistence` |
+| S9 | `httpapi` | Todo campo de un `Request`/`Response` declara su nombre: `json` en `snake_case`, `form` en `camelCase`. Nunca un id numérico |
+| S10 | módulos | Sin sufijo `Impl`. Los puertos, sin prefijo `I` ni sufijos `Interface`/`Port` |
+
+### 4.4 Lo que ninguna prueba comprueba
+
+Estas reglas son igual de obligatorias, pero dependen de quien escribe y de quien revisa el PR: el dueño único de cada tabla (§5.3), la autorización por registro (§10), que las invariantes estén en el `model`, que no haya I/O externo dentro de una transacción (§6.2) y que no se registren datos sensibles (§11). **La IA las menciona de forma explícita al entregar un cambio que las toque.**
+
+**Regla mental de D1/D2:** si una tecnología puede cambiar sin que cambie el negocio (framework, ORM, librería de tokens, SDK de nube), no pertenece a `application`. Los uuid se llevan como `uuid.UUID` del paquete estándar `uuid`, nunca como `string`, que movería la validación a cada capa. `github.com/google/uuid` no se usa en ninguna capa: dos tipos de uuid obligarían a convertir entre ellos.
 
 **Si una tarea parece requerir que un módulo use a otro:** lo correcto es exponerlo en `shared` (si cumple §5) o señalarlo al desarrollador. **Nunca** se crea el import cruzado. Los módulos tampoco se llaman por HTTP interno.
 
-Agregar un paquete a la lista permitida de D1/D2 es una decisión de arquitectura: requiere un ADR nuevo y actualizar la prueba en el mismo cambio.
+**Una librería externa nunca entra en `application`.** Cambiar cualquier otra lista de esta sección es una decisión de arquitectura: la aprueba el usuario, con un ADR nuevo y la prueba actualizada en el mismo cambio.
 
 ---
 
@@ -181,7 +246,7 @@ Se actualiza **en el mismo cambio** que agrega una tabla o un nuevo escritor.
   ```
 
   - `error != nil` **solo** para fallos técnicos (base de datos caída, bug, dato corrupto).
-  - Los fallos de negocio se devuelven como `result.Fail(...)` con `error == nil`.
+  - Los fallos de negocio se devuelven con `error == nil`: `result.FromError` para un `*result.Failure`, o `result.Fail(...)` para reunir varias notificaciones de validación.
 - Las dependencias (puertos) se reciben por el constructor como interfaces. No hay estado mutable.
 - **Orquesta:** valida la entrada que no cubre el model, carga lo necesario por los puertos, invoca el comportamiento del model, persiste y mapea la salida a `Data`.
 - **Transacciones:** se usa `TransactionManager.WithinTransaction` cuando hay **más de una escritura** o una lectura-modificación-escritura que debe ser atómica. Una lectura simple o un único INSERT no la necesitan. **Dentro de la transacción no se hace I/O externo** (S3, correo, colas), porque el cierre se puede reintentar.
@@ -599,13 +664,14 @@ make migrate-force VERSION=3                 # solo en emergencias
 | Punta a punta | El sistema armado: binarios reales de `cmd/api` y `cmd/worker` con PostgreSQL y Redis reales. Evento de la API al worker en una traza, `Idempotency-Key` concurrente, autorización, drenaje con SIGTERM, sonda del worker, configuración inválida | Etiqueta `integration`; Redis con `TEST_REDIS_ADDR` o Docker. Lo que dependa de `example` se omite tras `make remove-example` | `test/e2e` |
 | Carga | Latencia y saturación con el volumen de datos esperado. No corre en el CI: los runners no dan cifras comparables | k6 (`make load`), resultados en `docs/load-baseline.md` | `test/load` |
 | Colector de telemetría | Que cada métrica declarada en `deploy/otel/adot-collector.yaml` sale como métrica EMF con sus dimensiones | Imagen ADOT real y CloudWatch Logs falso (`make lint-ci`) | `deploy/otel/adot-collector_test.sh` |
-| Arquitectura | Reglas D1-D7 | `go list -json` (imports directos de producción) | `test/architecture` |
+| Arquitectura | Reglas D y S (§4) | `go list -json` (imports directos) y análisis sintáctico del código (`go/ast`) | `test/architecture` |
 
 - No se usan librerías de mocking. Los dobles de un puerto viven en `port/porttest` (un doble en memoria con la **misma semántica** que el adapter real), junto con la suite de contrato que ambos cumplen. Los dobles puntuales de una sola prueba van en su `_test.go`.
-- `porttest` es código de `application`: solo biblioteca estándar (sin `testify`).
-- **`pgtest`:** si existe `TEST_DATABASE_URL` (el *service container* del CI), la usa; si no, levanta un `postgres:16-alpine` desechable con el CLI de Docker. Cada paquete de integración declara `func TestMain(m *testing.M) { os.Exit(pgtest.Main(m)) }` y vacía sus tablas con `pgtest.Truncate`. Los paquetes se ejecutan con `-p 1` porque comparten la base. (No se usa testcontainers-go: junto con golang-migrate exige Go 1.25.)
-- Las reglas D1-D7 aplican al código de producción. Los `_test.go` de `application` pueden importar `testify`.
-- La prueba de arquitectura incluye una **meta-prueba** (`TestRulesDetectViolations`): cada regla tiene casos que deben fallar. Una regla nueva se agrega con sus casos.
+- `porttest` es código de `application`: solo biblioteca estándar.
+- Las pruebas de `application` usan `shared/application/testkit/assert` y `testkit/require`, con los mismos nombres de función que `testify`. Si falta una comprobación, se agrega allí con su prueba.
+- **`pgtest`:** si existe `TEST_DATABASE_URL` (el *service container* del CI), la usa; si no, levanta un `postgres:16-alpine` desechable con el CLI de Docker. Cada paquete de integración declara `func TestMain(m *testing.M) { os.Exit(pgtest.Main(m)) }` y vacía sus tablas con `pgtest.Truncate`. Los paquetes se ejecutan con `-p 1` porque comparten la base. (No se usa testcontainers-go: `pgtest` cubre lo necesario sin otra dependencia.)
+- Las reglas D1-D10 y S aplican al código de producción; D11, a los `_test.go`. `testify` solo se usa fuera de `application`.
+- La prueba de arquitectura incluye **meta-pruebas** (`TestRulesDetectViolations`, `TestTestImportRules`, `TestSourceRulesDetectViolations`): cada regla tiene casos que deben fallar. Una regla nueva se agrega con sus casos.
 - No se usa `sqlmock`, porque compara el texto del SQL y no el comportamiento.
 - Cada fallo de negocio de `apperr` tiene al menos una prueba que lo provoca.
 - Una prueba HTTP de error comprueba el **cuerpo** (`code`, `category`), no solo el estado.
@@ -763,15 +829,30 @@ func (h *ExampleHandler) Create(c *gin.Context) {
 ```go
 // module.go
 func Register(api *gin.RouterGroup, deps module.Deps) {
-    repo := persistence.NewExampleRepositoryAdapter(deps.DB)
+    RegisterWith(api, deps, Ports{
+        Repo:   persistence.NewExampleRepositoryAdapter(deps.DB),
+        Events: messaging.NewExampleEventPublisher(deps.Outbox),
+    })
+}
+
+type Ports struct {
+    Repo   port.ExampleRepository
+    Events port.ExampleEventPublisher
+}
+
+// Las pruebas HTTP llaman a RegisterWith con dobles en memoria.
+func RegisterWith(api *gin.RouterGroup, deps module.Deps, ports Ports) {
+    repo, events := ports.Repo, ports.Events
+
     handler := httpapi.NewExampleHandler(
         usecase.NewCreateExampleUseCase(repo, deps.Clock),
         usecase.NewGetExampleUseCase(repo),
         usecase.NewListExamplesUseCase(repo),
         usecase.NewUpdateExampleUseCase(repo, deps.Clock),
-        usecase.NewChangeExampleStatusUseCase(repo, deps.Clock),
+        usecase.NewChangeExampleStatusUseCase(repo, events, deps.Tx, deps.Clock),
+        usecase.NewDeleteExampleUseCase(repo),
     )
-    httpapi.RegisterRoutes(api, handler, deps.Auth)
+    httpapi.RegisterRoutes(api, handler, deps.Auth, deps.Idempotent)
 }
 ```
 
@@ -854,7 +935,7 @@ Reglas:
 
 ## 18. Checklist antes de generar o aprobar código
 
-1. ¿Representa una regla o concepto de negocio? → `application/model` o `application/usecase` del módulo, sin librerías externas.
+1. ¿Representa una regla o concepto de negocio? → `application/model` o `application/usecase` del módulo, sin ninguna librería externa, tampoco en las pruebas.
 2. ¿Necesita hablar con algo externo? → puerto en `application/port` del módulo que lo consume, implementación en su `infrastructure`.
 3. ¿Lleva gin, gorm, jwt, un SDK o tags `json`/`gorm`/`binding`? → no puede estar en `application`.
 4. ¿Importa algo de otro módulo de negocio? → **prohibido**. Se usa `shared` (§5) o se replantea el diseño.
@@ -874,3 +955,5 @@ Reglas:
 18. ¿Una regla de este documento cambió? → actualizar el documento y, si es una decisión de arquitectura, crear un ADR, en el mismo cambio.
 19. ¿Una escritura sobre un registro sin comprobar quién actúa? → regla en el model y `Actor` desde el `Principal` (§10).
 20. ¿El cambio completa una mejora de `docs/roadmap.md`? → marcarla y moverla a «Hechas» con su commit, en el mismo cambio.
+21. ¿El cambio edita `test/architecture` o `.golangci.yml`, o agrega un `//nolint` para que algo pase? → revertirlo y corregir el código (§0).
+22. ¿El cambio toca algo de §4.4, que ninguna prueba comprueba? → decirlo al entregar.

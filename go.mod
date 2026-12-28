@@ -2,7 +2,7 @@ module myapp.v1.0.0
 
 go 1.27.0
 
-toolchain go1.27.3
+toolchain go1.27.5
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.47.1

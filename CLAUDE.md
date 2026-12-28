@@ -47,7 +47,7 @@ Si una tarea parece imposible sin romper una regla, la IA **se detiene y lo expl
 
 | Elemento | Valor |
 |---|---|
-| Lenguaje | Go: mínimo `1.27.0` (por el paquete estándar `uuid`, ADR 0008), toolchain `go1.27.3`. Solo versiones con soporte de seguridad (ADR 0002) |
+| Lenguaje | Go: mínimo `1.27.0` (por el paquete estándar `uuid`, ADR 0008), toolchain `go1.27.5`. Solo versiones con soporte de seguridad (ADR 0002) |
 | Module path | `myapp.v1.0.0` (se renombra al crear el proyecto) |
 | HTTP | Gin (solo en `infrastructure`) |
 | Persistencia | GORM + PostgreSQL (driver pgx) (solo en `infrastructure`) |

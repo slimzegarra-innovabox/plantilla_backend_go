@@ -29,12 +29,12 @@ Plantilla para APIs REST en Go con **arquitectura hexagonal modular**. Trae un m
 | **Opcionales** | S3, correo con Brevo, tareas con Asynq y Redis, consumidor de SQS: cada uno se activa con una variable ([ADR 0003](docs/adr/0003-integraciones-opcionales.md)) |
 | **Entrega** | Un `Dockerfile` con imágenes distroless, CI en GitHub Actions, despliegue a ECS que construye una vez y promueve la misma imagen |
 
-**Stack:** Go (mínimo `1.27.0`, toolchain `go1.27.3`, [ADR 0002](docs/adr/0002-versiones-soportadas-e-imagenes.md)), Gin, GORM, PostgreSQL, golang-migrate, `log/slog`, OpenTelemetry.
+**Stack:** Go (mínimo `1.27.0`, toolchain `go1.27.5`, [ADR 0002](docs/adr/0002-versiones-soportadas-e-imagenes.md)), Gin, GORM, PostgreSQL, golang-migrate, `log/slog`, OpenTelemetry.
 
 ## Requisitos
 
 - **Docker** con Compose v2: basta para desarrollar.
-- **Go 1.27 o superior**, para correr sin Docker o usar `make check`. Go descarga solo el toolchain `go1.27.3`.
+- **Go 1.27 o superior**, para correr sin Docker o usar `make check`. Go descarga solo el toolchain `go1.27.5`.
 - **Para `make check`:** [golangci-lint v2](https://golangci-lint.run/welcome/install/) y `go install golang.org/x/vuln/cmd/govulncheck@latest`, compilados con Go 1.27 o superior.
 
 ---

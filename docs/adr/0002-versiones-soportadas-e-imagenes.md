@@ -1,6 +1,6 @@
 # ADR 0002 — Versión de Go soportada e imágenes de contenedor
 
-- **Estado:** aceptado. El [ADR 0008](0008-application-sin-librerias-y-reglas-cerradas.md) sube la versión mínima a `go 1.27.0`
+- **Estado:** aceptado. El [ADR 0008](0008-application-sin-librerias-y-reglas-cerradas.md) sube la versión mínima a `go 1.27.0`. Toolchain actual: `go1.27.5` (2026-12-28), por 7 vulnerabilidades de la biblioteca estándar en `go1.27.3`
 - **Fecha:** 2026-11-05
 
 ## Contexto

@@ -25,7 +25,7 @@ Go 1.27 incorpora el paquete `uuid` a la biblioteca estándar, y `database/sql` 
 
 ## Consecuencias
 
-- **La versión mínima pasa de Go 1.26 a 1.27.** El toolchain ya era `go1.27.3`, así que las imágenes y el CI no cambian. Un proyecto derivado no puede quedarse en 1.26.
+- **La versión mínima pasa de Go 1.26 a 1.27.** El toolchain ya era de la serie 1.27, así que el CI y las imágenes no cambian por esta decisión. Un proyecto derivado no puede quedarse en 1.26.
 - `uuid.NewV7()` ya no devuelve error, y `uuid.Nil` pasa a ser `uuid.Nil()`.
 - El tipo estándar no implementa `driver.Valuer`. pgx y GORM lo enlazan bien en `Where("uuid = ?", id)`, en `IN` y en los structs, pero **GORM lo expande en 16 parámetros** en una condición con mapa y cuando el parámetro va pegado a un paréntesis (`IN (?)`, `VALUES (?, …)`). La regla S7 prohíbe ambas formas en los módulos.
 - Hay que mantener unas 200 líneas de `testkit`.

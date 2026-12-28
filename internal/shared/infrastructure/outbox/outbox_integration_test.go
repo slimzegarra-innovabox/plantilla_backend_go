@@ -421,7 +421,7 @@ func TestBacklogMetricsReadPendingOldestAndDead(t *testing.T) {
 		t.Helper()
 		for range n {
 			require.NoError(t, pgtest.DB(t).Exec(`INSERT INTO outbox (uuid, topic, payload, created_at, available_at, published_at, dead_at)
-				VALUES (?, 't', '{}', now() - interval '1 hour', now(), `+extra+`)`, uuid.New()).Error)
+				VALUES (?, 't', '{}', now() - interval '1 hour', now(), `+extra+`)`, uuid.New().String()).Error)
 		}
 	}
 	insert(2, "NULL, NULL")  // pendientes
@@ -461,7 +461,7 @@ func TestRunPublishesCleansUpAndStops(t *testing.T) {
 	// Un publicado de hace 8 días (se borra) y uno de hace 1 día (se conserva).
 	for _, age := range []time.Duration{8 * 24 * time.Hour, 24 * time.Hour} {
 		require.NoError(t, pgtest.DB(t).Exec(`INSERT INTO outbox (uuid, topic, payload, created_at, available_at, published_at)
-			VALUES (?, 'viejo', '{}', ?, ?, ?)`, uuid.New(), c.Now(), c.Now(), c.Now().Add(-age)).Error)
+			VALUES (?, 'viejo', '{}', ?, ?, ?)`, uuid.New().String(), c.Now(), c.Now(), c.Now().Add(-age)).Error)
 	}
 	rec := &recorder{}
 	var beats atomic.Int64

@@ -324,7 +324,18 @@ func comparesErrorToNil(cond ast.Expr) bool {
 
 // checkPersistence: S7, la conexión guardada en el adapter solo se usa a través de
 // sharedpersistence.DB(ctx, a.db), que respeta la transacción y el context.
+//
+// También marca un parámetro pegado a un paréntesis, `(?` o `(@nombre`: ahí GORM expande
+// un uuid.UUID en 16 parámetros.
 func (c *checker) checkPersistence(files []sourceFile) {
+	for _, f := range files {
+		ast.Inspect(f.ast, func(n ast.Node) bool {
+			if lit, ok := n.(*ast.BasicLit); ok && lit.Kind == token.STRING && gluedParameter.MatchString(lit.Value) {
+				c.report(lit, "S7: parámetro pegado a un paréntesis, GORM expande un uuid.UUID byte a byte: usar IN ? o los métodos de GORM")
+			}
+			return true
+		})
+	}
 	var fields []string
 	for _, f := range files {
 		for _, ts := range typeSpecs(f.ast) {
@@ -368,6 +379,8 @@ func (c *checker) checkPersistence(files []sourceFile) {
 		})
 	}
 }
+
+var gluedParameter = regexp.MustCompile(`\([?@]`)
 
 var (
 	snakeCase = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)

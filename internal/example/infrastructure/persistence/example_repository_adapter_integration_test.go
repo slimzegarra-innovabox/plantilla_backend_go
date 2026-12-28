@@ -42,7 +42,7 @@ func TestCorruptRowIsTechnicalError(t *testing.T) {
 	id := uuid.New()
 	// 'a' cumple los CHECK de la tabla pero no las reglas de ExampleName.
 	require.NoError(t, pgtest.DB(t).Exec(
-		"INSERT INTO examples (uuid, name, created_by) VALUES (?, 'a', ?)", id, uuid.New()).Error)
+		"INSERT INTO examples (uuid, name, created_by) VALUES (?, 'a', ?)", id.String(), uuid.New()).Error)
 
 	e, found, err := repo.FindByUUID(context.Background(), id)
 
@@ -58,7 +58,7 @@ func TestMigrationDefaultsMatchModel(t *testing.T) {
 	repo := newAdapter(t)
 	id := uuid.New()
 	require.NoError(t, pgtest.DB(t).Exec(
-		"INSERT INTO examples (uuid, name, created_by) VALUES (?, 'Por defecto', ?)", id, uuid.New()).Error)
+		"INSERT INTO examples (uuid, name, created_by) VALUES (?, 'Por defecto', ?)", id.String(), uuid.New()).Error)
 
 	e, found, err := repo.FindByUUID(context.Background(), id)
 

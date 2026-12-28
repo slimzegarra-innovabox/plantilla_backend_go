@@ -179,7 +179,7 @@ Las listas son **cerradas**: lo que no aparece como permitido está prohibido y 
 | S4 | `model` | Campos privados y sin tipos embebidos |
 | S5 | `usecase` | Un struct `XxxUseCase` por archivo, con `Execute` como único método público y su firma fija. No se exporta nada más que su constructor |
 | S6 | `usecase` | Dentro de `if err != nil` nunca se usa `result.Fail`: se usa `result.FromError` |
-| S7 | `persistence` | El campo `*gorm.DB` solo se usa como argumento de `sharedpersistence.DB(ctx, a.db)`. Prohibidas las condiciones con mapa (`Where(map[string]any{…})`): GORM expande un `uuid.UUID` byte a byte y la consulta sale mal |
+| S7 | `persistence` | El campo `*gorm.DB` solo se usa como argumento de `sharedpersistence.DB(ctx, a.db)`. Prohibidas las condiciones con mapa (`Where(map[string]any{…})`) y los parámetros pegados a un paréntesis (`IN (?)`, `VALUES (?, …)`): GORM expande ahí un `uuid.UUID` en 16 parámetros y la consulta falla. Se usa `IN ?` y los métodos de GORM. En el SQL a mano de `shared` o de una prueba, el uuid se pasa con `.String()` |
 | S8 | todo | `AutoMigrate` prohibido. El sufijo `Entity` solo existe en `persistence` |
 | S9 | `httpapi` | Todo campo de un `Request`/`Response` declara su nombre: `json` en `snake_case`, `form` en `camelCase`. Nunca un id numérico |
 | S10 | módulos | Sin sufijo `Impl`. Los puertos, sin prefijo `I` ni sufijos `Interface`/`Port` |
